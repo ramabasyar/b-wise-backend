@@ -18,6 +18,10 @@ type EmployeeRepository interface {
 	GetByUserID(userID string) (*entity.Employee, error)
 	List(filter EmployeeFilter) ([]entity.Employee, int64, error)
 	CountByStatus() (map[string]int64, error)
+	// ListEmployeeNumbersUnscoped — NIP ber-prefix TANPA filter soft-delete.
+	// Read-max generateNumber wajib melihat NIP soft-deleted (mereka tetap memblokir
+	// unique index) — bug 27 Nov 2026: wizard onboard auto-NIP gagal sebulan penuh.
+	ListEmployeeNumbersUnscoped(prefix string) ([]string, error)
 
 	CreateEducation(edu *entity.EmployeeEducation) error
 	DeleteEducations(employeeID string) error

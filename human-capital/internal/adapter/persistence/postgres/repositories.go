@@ -12,6 +12,18 @@ type EmployeeRepository struct{ db *gorm.DB }
 
 func NewEmployeeRepository(db *gorm.DB) *EmployeeRepository { return &EmployeeRepository{db: db} }
 
+// ListEmployeeNumbersUnscoped — NIP ber-prefix termasuk baris soft-deleted
+// (Unscoped melewati filter deleted_at GORM) untuk read-max generateNumber.
+func (r *EmployeeRepository) ListEmployeeNumbersUnscoped(prefix string) ([]string, error) {
+	var nums []string
+	err := r.db.Unscoped().Model(&entity.Employee{}).
+		Where("employee_number LIKE ?", prefix+"%").
+		Order("employee_number").
+		Limit(1000).
+		Pluck("employee_number", &nums).Error
+	return nums, err
+}
+
 func (r *EmployeeRepository) Create(emp *entity.Employee) error { return r.db.Create(emp).Error }
 func (r *EmployeeRepository) Update(emp *entity.Employee) error { return r.db.Save(emp).Error }
 func (r *EmployeeRepository) Delete(id string) error {

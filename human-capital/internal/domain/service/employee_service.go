@@ -14,10 +14,10 @@ import (
 )
 
 var (
-	ErrNotFound       = errors.New("data tidak ditemukan")
-	ErrDuplicate      = errors.New("data sudah ada (kode/nama duplikat)")
-	ErrValidation     = errors.New("validasi gagal")
-	ErrStillEmployed  = errors.New("pegawai masih tercatat aktif — proses separation dulu")
+	ErrNotFound      = errors.New("data tidak ditemukan")
+	ErrDuplicate     = errors.New("data sudah ada (kode/nama duplikat)")
+	ErrValidation    = errors.New("validasi gagal")
+	ErrStillEmployed = errors.New("pegawai masih tercatat aktif — proses separation dulu")
 )
 
 // CheckDuplicates — pre-flight utk wizard onboard: NIP/NIK/work_email sudah dipakai?
@@ -51,7 +51,7 @@ func (s *EmployeeService) CheckDuplicates(employeeNumber, nik, workEmail string)
 // ==================== EMPLOYEE SERVICE ====================
 
 type EmployeeService struct {
-	repo   repository.EmployeeRepository
+	repo    repository.EmployeeRepository
 	movRepo repository.MovementRepository
 }
 
@@ -90,18 +90,22 @@ func (s *EmployeeService) normalize(emp *entity.Employee) error {
 	return nil
 }
 
-// generateNumber — naming series ala Frappe: BIN-YYYYMM-#### (sequence per bulan)
+// generateNumber — naming series ala Frappe: BIN-YYYYMM-#### (sequence per bulan).
+// NIP soft-deleted tetap memblokir unique index employees.employee_number, maka
+// read-max memakai ListEmployeeNumbersUnscoped (bug 27 Nov 2026: pegawai
+// BIN-202611-00x soft-deleted membuat regenerate selalu 0001 — List default
+// menyaring deleted_at — sehingga wizard onboard tanpa NIP manual gagal terus).
 func (s *EmployeeService) generateNumber() (string, error) {
 	prefix := fmt.Sprintf("BIN-%s-", time.Now().Format("200601"))
-	list, _, err := s.repo.List(repository.EmployeeFilter{Query: prefix, Page: 1, PageSize: 100})
+	nums, err := s.repo.ListEmployeeNumbersUnscoped(prefix)
 	if err != nil {
 		return "", err
 	}
 	max := 0
-	for _, e := range list {
-		suffix := strings.TrimPrefix(e.EmployeeNumber, prefix)
-		if n, err := strconv.Atoi(suffix); err == nil && n > max {
-			max = n
+	for _, n := range nums {
+		suffix := strings.TrimPrefix(n, prefix)
+		if v, err := strconv.Atoi(suffix); err == nil && v > max {
+			max = v
 		}
 	}
 	return fmt.Sprintf("%s%04d", prefix, max+1), nil
