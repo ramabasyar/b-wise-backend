@@ -91,7 +91,7 @@ Service Human Capital = **HRM modern pengganti Talenta/Frappe HR** untuk Univers
 ### Kriteria Selesai (DoD Fase 2)
 - [x] Scope leave ter-seed (`leave.*` + menu portal; attendance/ess menyusul)
 - [x] E2E: pegawai ajukan cuti → atasan approve → saldo berkurang — **21/21 PASS di staging** (25 Okt 2026; backend `27f16a5` + portal `43705b0`)
-- [ ] E2E: check-in/out web tercatat + muncul di laporan — implementasi selesai 27 Nov 2026 (build+vet+unit test PASS); menunggu E2E staging & deploy
+- [x] E2E: check-in/out web tercatat + muncul di laporan — **12/12 PASS di staging** (27 Nov 2026; backend `da95dba` + portal `474cd34`: onboard wizard → login → clock-in + deteksi telat + guard double clock-in 409 → papan admin checked_in/telat → clock-out + durasi kerja → papan checked_out → riwayat; data uji di-cleanup total)
 
 ### Catatan Desain
 - `reports_to`: kolom `reports_to` (self-link employee) SUDAH ADA sejak core — dipakai langsung (di-snapshot ke `approver_id` saat submit); tidak perlu perubahan schema baru.
@@ -205,4 +205,4 @@ Service Human Capital = **HRM modern pengganti Talenta/Frappe HR** untuk Univers
 | Tanggal | Perubahan |
 |---|---|
 | 2026-08-18 | Dokumen dibuat — hasil diskusi scope HRM (benchmark Talenta/Frappe HR/Odoo). Fase 1 ditandai selesai. |
-| 2026-11-27 | Fase 2.2 Attendance Dasar diimplementasikan (backend Go + portal Next.js): clock-in/out ESS zona WIB, parameter jam kerja `attendance_settings`, papan kehadiran + rekap admin, permission `attendance.*` + menu "Absensi Saya"/"Laporan Kehadiran". E2E staging menyusul. |
+| 2026-11-27 | Fase 2.2 Attendance Dasar diimplementasikan (backend Go + portal Next.js): clock-in/out ESS zona WIB, parameter jam kerja `attendance_settings`, papan kehadiran + rekap admin, permission `attendance.*` + menu "Absensi Saya"/"Laporan Kehadiran". E2E staging 12/12 PASS (backend `da95dba`, portal `474cd34`). |
