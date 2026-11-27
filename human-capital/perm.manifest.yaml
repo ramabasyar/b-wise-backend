@@ -55,6 +55,12 @@ permissions:
     description: Kelola jenis cuti (default hari, aktif/nonaktif)
   - permission: leave_requests.read
     description: Lihat semua pengajuan cuti lintas pegawai (monitoring HC)
+  - permission: attendance.self
+    description: Clock-in/out & lihat riwayat kehadiran sendiri (ESS absensi)
+  - permission: attendance_records.read
+    description: Lihat papan & rekap kehadiran semua pegawai (monitoring HC)
+  - permission: attendance_settings.write
+    description: Kelola jam kerja, toleransi keterlambatan & hari kerja absensi
 
 # Role default service ini — di-upsert self-sync (union, tidak menghapus role/permission
 # yang dibuat admin manual). Calon staging bootstrap: tanpa ini portal gak ada role utk di-assign.
@@ -86,6 +92,9 @@ roles:
       - leave_types.read
       - leave_types.write
       - leave_requests.read
+      - attendance.self
+      - attendance_records.read
+      - attendance_settings.write
   - name: HR Staff
     description: Operasional harian HC — tulis data & onboard, tanpa hapus
     permissions:
@@ -103,6 +112,8 @@ roles:
       - leave.self
       - leave_types.read
       - leave_requests.read
+      - attendance.self
+      - attendance_records.read
   - name: HC Viewer
     description: Baca-saja seluruh data HC + ajukan akses
     permissions:
@@ -116,9 +127,10 @@ roles:
       - branches.read
       - leave.self
   - name: Pegawai
-    description: ESS dasar — ajukan & pantau cuti sendiri + approval cuti bawahan langsung
+    description: ESS dasar — cuti sendiri + approval bawahan + clock-in/out absensi
     permissions:
       - leave.self
+      - attendance.self
 
 menu:
   - label: "Human Capital"
@@ -191,3 +203,13 @@ menu:
         icon: CalendarDays
         required_permission: leave_requests.read
         sort_order: 13
+      - label: Absensi Saya
+        path: /dashboard/human-capital/attendance/my
+        icon: Clock
+        required_permission: attendance.self
+        sort_order: 14
+      - label: Laporan Kehadiran
+        path: /dashboard/human-capital/attendance
+        icon: CalendarCheck
+        required_permission: attendance_records.read
+        sort_order: 15

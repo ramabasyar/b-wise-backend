@@ -22,6 +22,7 @@ type SetupDeps struct {
 	OrgHandler           *handler.OrgHandler
 	DictionaryHandler    *handler.DictionaryHandler
 	LeaveHandler         *handler.LeaveHandler
+	AttendanceHandler    *handler.AttendanceHandler
 	SSOURL               string
 	PermissionServiceURL string
 	ServiceName          string
@@ -173,6 +174,30 @@ func SetupWithLogger(d SetupDeps) *gin.Engine {
 		leaveAll.Use(jwksAuth.RequireAuth())
 		{
 			leaveAll.GET("", permCheck.RequirePermission("leave_requests.read"), d.LeaveHandler.AllRequests)
+		}
+	}
+
+	// ============ ATTENDANCE (Fase 2.2 — absensi web ESS + monitoring admin) ============
+	if d.AttendanceHandler != nil {
+		// Self-service (Absensi Saya): self-scoped by design — identitas dari token;
+		// cukup autentikasi (pegawai tanpa role HC tetap bisa clock-in/out).
+		attMy := api.Group("/attendance/my")
+		attMy.Use(jwksAuth.RequireAuth())
+		{
+			attMy.GET("/today", d.AttendanceHandler.MyToday)
+			attMy.POST("/clock-in", d.AttendanceHandler.ClockIn)
+			attMy.POST("/clock-out", d.AttendanceHandler.ClockOut)
+			attMy.GET("/history", d.AttendanceHandler.MyHistory)
+		}
+
+		// Monitoring & parameter admin HC.
+		attAdmin := api.Group("/attendance")
+		attAdmin.Use(jwksAuth.RequireAuth(), permCheck.CheckAccess())
+		{
+			attAdmin.GET("/board", permCheck.RequirePermission("attendance_records.read"), d.AttendanceHandler.Board)
+			attAdmin.GET("/records", permCheck.RequirePermission("attendance_records.read"), d.AttendanceHandler.ListRecords)
+			attAdmin.GET("/settings", permCheck.RequirePermission("attendance_records.read"), d.AttendanceHandler.GetSetting)
+			attAdmin.PUT("/settings", permCheck.RequirePermission("attendance_settings.write"), d.AttendanceHandler.UpdateSetting)
 		}
 	}
 

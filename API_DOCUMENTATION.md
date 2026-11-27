@@ -744,6 +744,33 @@ Onboard a new employee (creates SSO account + employee record + grants permissio
 
 ---
 
+## Attendance (Fase 2.2 — absensi web ESS)
+
+> Baseline: 27 Nov 2026. Permission: `attendance.self` (ESS — cukup autentikasi), `attendance_records.read` (monitoring), `attendance_settings.write` (parameter). Tanggal absen & hitung telat memakai zona **WIB (Asia/Jakarta)**, bukan timezone OS server.
+
+### POST /api/attendance/my/clock-in
+Catat jam masuk hari ini (self-scoped — identitas dari token, tanpa role HC). Hitung telat vs `attendance_settings` (start + toleransi) pada hari kerja. 409 kalau sudah check-in.
+
+### POST /api/attendance/my/clock-out
+Tutup absen hari ini + hitung durasi kerja. 404 kalau belum check-in, 409 kalau sudah check-out.
+
+### GET /api/attendance/my/today
+Status absen hari ini (`not_checked_in | checked_in | checked_out`) + parameter jam kerja untuk kartu ESS.
+
+### GET /api/attendance/my/history?from=&to=&page=&page_size=
+Riwayat absen sendiri (default 30 hari terakhir). Paginated.
+
+### GET /api/attendance/board?date=YYYY-MM-DD
+Papan kehadiran satu tanggal (default: hari ini WIB): semua pegawai aktif + status `checked_in | checked_out | not_yet_in` + telat + ringkasan (aktif/hadir/belum/telat/pulang). Scope: `attendance_records.read`.
+
+### GET /api/attendance/records?from=&to=&q=&page=&page_size=
+Rekap kehadiran per periode (filter nama/NIP, paginasi). Scope: `attendance_records.read`.
+
+### GET/PUT /api/attendance/settings
+Parameter jam kerja default: `start_time` (`HH:MM` WIB), `end_time`, `tolerance_minutes` (0–120), `work_days` (ISO weekday Sen=1..Min=7, mis. `1,2,3,4,5`). GET scope `attendance_records.read`, PUT scope `attendance_settings.write`. Histori absen tidak dihitung ulang.
+
+---
+
 # 3. Permission Service (Port 8082)
 
 **Base URL**: `http://localhost:8082`  

@@ -1,7 +1,7 @@
 # ROADMAP — Human Capital Service (B-Wise)
 
 > **Status:** Living document — update tiap kali fase dimulai/selesai.
-> **Terakhir diperbarui:** 2026-08-18
+> **Terakhir diperbarui:** 2026-11-27
 > **Owner:** Mas Rama (arsitektur & prioritas) · Em (implementasi & dokumentasi)
 > **Cara pakai:** Tiap item punya checkbox. Tandai saat mulai (`~` di teks) dan selesai (`[x]`). Urutan fase = urutan rekomendasi, tapi **bisa diubah** sesuai kebutuhan kampus.
 
@@ -53,7 +53,7 @@ Service Human Capital = **HRM modern pengganti Talenta/Frappe HR** untuk Univers
 | Fase | Modul | Nilai | Estimasi | Status |
 |---|---|---|---|---|
 | 1 | Core HR dasar | Fondasi | M | ✅ DONE |
-| 2 | **Leave + Attendance dasar + ESS** | Dipakai harian semua pegawai | L | 🔄 Leave+approval 1-level ✅ (25 Okt); attendance & ESS sisa |
+| 2 | **Leave + Attendance dasar + ESS** | Dipakai harian semua pegawai | L | 🔄 Leave+approval 1-level ✅ (25 Okt); attendance dasar ✅ (27 Nov); ESS sisa |
 | 3 | Core HR lanjut (movement, grade, dokumen, jenis kepegawaian) | Melengkapi fondasi pra-payroll | M | ⬜ |
 | 4 | **Payroll + BPJS + PPh 21 + THR** | Killing feature pengganti Talenta | XL | ⬜ |
 | 5 | Performance (link IKU) + L&D | Menyambung ekosistem B-Wise | L | ⬜ |
@@ -77,10 +77,10 @@ Service Human Capital = **HRM modern pengganti Talenta/Frappe HR** untuk Univers
 - [x] UI: "Cuti Saya" (ESS) + "Approval Cuti" (approver) + "Pengaturan Cuti" (admin: monitoring semua pengajuan + CRUD jenis)
 
 ### 4.2 Attendance Dasar
-- [ ] Entity `attendance_records` (check-in/out, tanggal, metode)
-- [ ] Check-in/out via **web portal** (ESS) dulu — jam server, deteksi telat via jam kerja default
-- [ ] Jam kerja default + toleransi (parameter per jenis hari)
-- [ ] Laporan kehadiran sederhana per pegawai/periode (admin)
+- [x] Entity `attendance_records` (check-in/out, tanggal, metode) — 27 Nov 2026. Date ISO-string (WIB-safe) + unique index (pegawai, tanggal); kolom `method` siap fingerprint/manual sub-fase berikutnya
+- [x] Check-in/out via **web portal** (ESS) dulu — 27 Nov 2026. Jam server; tanggal & hitung telat zona WIB (bukan timezone OS); self-scoped `/api/attendance/my/*` cukup autentikasi
+- [x] Jam kerja default + toleransi — 27 Nov 2026. Tabel parameter `attendance_settings` (default 08:00–17:00 WIB + toleransi 15' + hari kerja Sen–Jum; variasi per jenis hari menyusul bila perlu)
+- [x] Laporan kehadiran sederhana per pegawai/periode (admin) — 27 Nov 2026. Papan harian "siapa telat/belum absen" + rekap periode + UI pengaturan jam kerja
 - [ ] **Defer ke sub-fase berikutnya:** shift scheduling, geo-fencing, integrasi mesin fingerprint (butuh riset vendor mesin kampus), log jam mengajar dosen
 
 ### 4.3 ESS Dasar (Employee Self Service)
@@ -91,7 +91,7 @@ Service Human Capital = **HRM modern pengganti Talenta/Frappe HR** untuk Univers
 ### Kriteria Selesai (DoD Fase 2)
 - [x] Scope leave ter-seed (`leave.*` + menu portal; attendance/ess menyusul)
 - [x] E2E: pegawai ajukan cuti → atasan approve → saldo berkurang — **21/21 PASS di staging** (25 Okt 2026; backend `27f16a5` + portal `43705b0`)
-- [ ] E2E: check-in/out web tercatat + muncul di laporan
+- [ ] E2E: check-in/out web tercatat + muncul di laporan — implementasi selesai 27 Nov 2026 (build+vet+unit test PASS); menunggu E2E staging & deploy
 
 ### Catatan Desain
 - `reports_to`: kolom `reports_to` (self-link employee) SUDAH ADA sejak core — dipakai langsung (di-snapshot ke `approver_id` saat submit); tidak perlu perubahan schema baru.
@@ -205,3 +205,4 @@ Service Human Capital = **HRM modern pengganti Talenta/Frappe HR** untuk Univers
 | Tanggal | Perubahan |
 |---|---|
 | 2026-08-18 | Dokumen dibuat — hasil diskusi scope HRM (benchmark Talenta/Frappe HR/Odoo). Fase 1 ditandai selesai. |
+| 2026-11-27 | Fase 2.2 Attendance Dasar diimplementasikan (backend Go + portal Next.js): clock-in/out ESS zona WIB, parameter jam kerja `attendance_settings`, papan kehadiran + rekap admin, permission `attendance.*` + menu "Absensi Saya"/"Laporan Kehadiran". E2E staging menyusul. |

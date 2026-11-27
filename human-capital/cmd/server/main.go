@@ -46,6 +46,7 @@ func main() {
 	var orgHandler *handler.OrgHandler
 	var dictHandler *handler.DictionaryHandler
 	var leaveHandler *handler.LeaveHandler
+	var attHandler *handler.AttendanceHandler
 	var db *gorm.DB
 
 	if cfg.Database.Host != "" {
@@ -89,6 +90,8 @@ func main() {
 				&entity.LeaveType{},
 				&entity.LeaveBalance{},
 				&entity.LeaveRequest{},
+				&entity.AttendanceSetting{},
+				&entity.AttendanceRecord{},
 			); err != nil {
 				zapLogger.Warn(fmt.Sprintf("[startup] migration failed: %v", err))
 			} else {
@@ -104,12 +107,14 @@ func main() {
 			branchRepo := postgres.NewBranchRepository(db)
 			movRepo := postgres.NewMovementRepository(db)
 			leaveRepo := postgres.NewLeaveRepository(db)
+			attRepo := postgres.NewAttendanceRepository(db)
 
 			// Services
 			empSvc := domainsvc.NewEmployeeService(empRepo, movRepo)
 			orgSvc := domainsvc.NewOrgService(deptRepo, desigRepo, empTypeRepo, gradeRepo, branchRepo)
 			movSvc := domainsvc.NewMovementService(movRepo, empRepo, db)
 			leaveSvc := domainsvc.NewLeaveService(leaveRepo, empRepo, db)
+			attSvc := domainsvc.NewAttendanceService(attRepo, empRepo, db)
 
 			// SSO + Permission clients (dipakai onboarding & perm middleware)
 			ssoClient := sso.NewSSOClient(cfg.SSO.URL, cfg.SSO.ServiceClientID, cfg.SSO.ServiceClientSecret)
@@ -123,11 +128,13 @@ func main() {
 			orgHandler = handler.NewOrgHandler(orgSvc)
 			dictHandler = handler.NewDictionaryHandler(db)
 			leaveHandler = handler.NewLeaveHandler(leaveSvc)
+			attHandler = handler.NewAttendanceHandler(attSvc)
 
 			// Seed master reference (idempoten — tanpa data dummy)
 			seedReference(db, zapLogger)
 			seedDictionaries(db, zapLogger)
 			seedLeaveTypes(db, zapLogger)
+			seedAttendance(db, zapLogger)
 
 			zapLogger.Info("[startup] repositories and services initialized")
 		}
@@ -167,6 +174,7 @@ func main() {
 		OrgHandler:           orgHandler,
 		DictionaryHandler:    dictHandler,
 		LeaveHandler:         leaveHandler,
+		AttendanceHandler:    attHandler,
 		SSOURL:               cfg.SSO.URL,
 		PermissionServiceURL: cfg.SSO.PermissionServiceURL,
 		ServiceName:          cfg.SSO.ServiceName,
