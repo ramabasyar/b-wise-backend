@@ -20,7 +20,7 @@ func NewAttendanceRepository(db *gorm.DB) repository.AttendanceRepository {
 
 func (r *attendanceRepository) GetSetting(key string) (*entity.AttendanceSetting, error) {
 	var s entity.AttendanceSetting
-	if err := r.db.Where("`key` = ?", key).First(&s).Error; err != nil {
+	if err := r.db.Where("\"key\" = ?", key).First(&s).Error; err != nil { // "key" = keyword SQL — wajib double-quote (Postgres), bukan backtick (MySQL)
 		return nil, err
 	}
 	return &s, nil
