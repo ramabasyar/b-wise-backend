@@ -109,6 +109,7 @@ type UpsertAchievementRequest struct {
 	PeriodID    string             `json:"period_id" binding:"required"`
 	RawData     map[string]float64 `json:"raw_data" binding:"required"`
 	Source      string             `json:"source"`
+	IsOperator  bool               `json:"-"` // di-set handler dari permission service — bukan input klien
 }
 
 // UpsertAchievement POST /api/achievements — input raw (draft) + kalkulasi
@@ -124,6 +125,11 @@ func (h *AchievementHandler) UpsertAchievement(c *gin.Context) {
 			return
 		}
 		req.UnitType = otype
+	}
+	// Catatan IKU #1: tandai actor operator (termasuk yang belum punya data unit HC)
+	// agar service mengunci variabel target formula ke target Admin.
+	if h.perm != nil && h.perm.IsOperator(actorOf(c)) {
+		req.IsOperator = true
 	}
 	a, err := h.svc.Upsert(service.UpsertAchievementInput(req), actorOf(c))
 	if err != nil {

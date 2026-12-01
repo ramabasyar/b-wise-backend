@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"time"
 
 	entity "github.com/rama/b-wise/iku/internal/domain/entity"
@@ -104,6 +105,7 @@ type UpsertAchievementInput struct {
 	PeriodID    string
 	RawData     map[string]float64
 	Source      string // manual|import|connector
+	IsOperator  bool   // actor operator — variabel target formula dikunci ke target Admin (Catatan IKU #1)
 }
 
 func (s *AchievementService) recalc(a *entity.AchievementRecord) error {
@@ -171,6 +173,21 @@ func (s *AchievementService) Upsert(in UpsertAchievementInput, actor string) (*e
 	}
 	if per.Status != "open" && per.Status != "grace" {
 		return nil, fmt.Errorf("%w: periode %s sudah ditutup", ErrValidation, per.Label)
+	}
+
+	// Catatan IKU #1 (Des 2026): variabel "target" pada formula dikunci ke PerformanceTarget
+	// yang ditetapkan Admin (menu Targets). Nilai dari actor selalu ditimpa nilai Admin;
+	// operator tanpa target Admin ditolak agar tidak mengarang nilai target sendiri.
+	if f, ferr := s.formula.GetActive(in.IndicatorID); ferr == nil {
+		if tv := targetVarName(f.InputVariables); tv != "" {
+			var tgt entity.PerformanceTarget
+			if terr := s.db.Where("indicator_id = ? AND unit_id = ? AND period_id = ?",
+				in.IndicatorID, in.UnitID, in.PeriodID).First(&tgt).Error; terr == nil && tgt.TargetValue != 0 {
+				in.RawData[tv] = tgt.TargetValue
+			} else if in.IsOperator {
+				return nil, fmt.Errorf("%w: target untuk indikator/unit/periode ini belum ditetapkan Admin — operator hanya mengisi Realisasi; minta Admin menetapkan target (menu Targets)", ErrValidation)
+			}
+		}
 	}
 
 	var a entity.AchievementRecord
@@ -314,6 +331,18 @@ func (s *AchievementService) ListEvidences(achievementID string) ([]entity.Evide
 }
 
 func (s *AchievementService) DB() *gorm.DB { return s.db }
+
+// targetVarName — nama variabel formula yang berperan sebagai Target (dicocokkan
+// dari name ATAU label, case-insensitive). Kosong = formula tidak punya variabel target.
+func targetVarName(vars []entity.FormulaInputVar) string {
+	for _, v := range vars {
+		if strings.EqualFold(strings.TrimSpace(v.Name), "target") ||
+			strings.EqualFold(strings.TrimSpace(v.Label), "target") {
+			return v.Name
+		}
+	}
+	return ""
+}
 
 func orDefaultStr(v, def string) string {
 	if v != "" {

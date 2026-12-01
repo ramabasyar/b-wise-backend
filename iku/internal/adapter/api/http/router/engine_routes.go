@@ -28,6 +28,7 @@ func (h *Handlers) mountEngineRoutes(api *gin.RouterGroup, jwksAuth *middleware.
 	targets.Use(jwksAuth.RequireAuth(), permCheck.CheckAccess())
 	{
 		targets.GET("", permCheck.RequirePermission("targets.read"), h.Engine.ListTargets)
+		targets.GET("/lookup", h.Engine.TargetLookup) // Catatan IKU #1: lookup nilai target utk dialog capaian — cukup auth + service access
 		targets.POST("", permCheck.RequirePermission("targets.write"), h.Engine.UpsertTarget)
 		targets.POST("/:id/approve", permCheck.RequirePermission("targets.write"), h.Engine.ApproveTarget)
 	}

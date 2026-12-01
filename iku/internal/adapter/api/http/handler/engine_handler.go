@@ -135,6 +135,32 @@ func (h *EngineHandler) ListTargets(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"success": true, "data": list, "meta": gin.H{"total": len(list)}})
 }
 
+// TargetLookup GET /api/targets/lookup?indicator_id=&unit_id=&period_id=
+// Catatan IKU #1: lookup ringan untuk dialog input capaian — nilai target Admin untuk
+// triple indikator/unit/periode. Level auth + service-access (lookup): operator tanpa
+// targets.read tetap melihat nilai yang mengunci form-nya; detail target lain tidak diekspos.
+func (h *EngineHandler) TargetLookup(c *gin.Context) {
+	ind, unit, per := c.Query("indicator_id"), c.Query("unit_id"), c.Query("period_id")
+	if ind == "" || unit == "" || per == "" {
+		c.JSON(http.StatusBadRequest, gin.H{"success": false, "error": gin.H{"message": "indicator_id, unit_id, dan period_id wajib"}})
+		return
+	}
+	list, err := h.target.List(service.TargetFilter{IndicatorID: ind, UnitID: unit, PeriodID: per})
+	if err != nil {
+		errStatus(c, err)
+		return
+	}
+	if len(list) == 0 {
+		c.JSON(http.StatusOK, gin.H{"success": true, "data": nil})
+		return
+	}
+	t := list[0]
+	c.JSON(http.StatusOK, gin.H{"success": true, "data": gin.H{
+		"target_value": t.TargetValue,
+		"status":       t.Status,
+	}})
+}
+
 type UpsertTargetRequest struct {
 	IndicatorID     string  `json:"indicator_id" binding:"required"`
 	UnitID          string  `json:"unit_id" binding:"required"`
